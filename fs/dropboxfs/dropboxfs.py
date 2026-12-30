@@ -18,6 +18,7 @@ from fs.time import datetime_to_epoch
 
 _logger = getLogger(__name__)
 
+
 def _infoFromMetadata(metadata):
 	rawInfo = {
 		'basic': {
@@ -26,57 +27,49 @@ def _infoFromMetadata(metadata):
 		}
 	}
 	if isinstance(metadata, FileMetadata):
-		rawInfo.update({
-		'details': {
-			'accessed': None, # not supported by Dropbox API
-			'created': None, # not supported by Dropbox API?,
-			'metadata_changed': None, # not supported by Dropbox
-			'modified': datetime_to_epoch(metadata.server_modified), # API documentation says that this is reliable
-			'size': metadata.size,
-			'type': ResourceType.file if metadata.symlink_info is None else ResourceType.symlink
-			},
-		'dropbox': {
-			'content_hash': metadata.content_hash, # see https://www.dropbox.com/developers/reference/content-hash
-			'rev': metadata.rev,
-			'client_modified': datetime_to_epoch(metadata.client_modified) # unverified value coming from dropbox clients
+		rawInfo.update(
+			{
+				'details': {
+					'accessed': None,  # not supported by Dropbox API
+					'created': None,  # not supported by Dropbox API?,
+					'metadata_changed': None,  # not supported by Dropbox
+					'modified': datetime_to_epoch(metadata.server_modified),  # API documentation says that this is reliable
+					'size': metadata.size,
+					'type': ResourceType.file if metadata.symlink_info is None else ResourceType.symlink,
+				},
+				'dropbox': {
+					'content_hash': metadata.content_hash,  # see https://www.dropbox.com/developers/reference/content-hash
+					'rev': metadata.rev,
+					'client_modified': datetime_to_epoch(metadata.client_modified),  # unverified value coming from dropbox clients
+				},
 			}
-		})
+		)
 		if metadata.media_info is not None and metadata.media_info.is_metadata() is True:
 			media_info_metadata = metadata.media_info.get_metadata()
 			if media_info_metadata.time_taken is not None:
-				rawInfo.update({
-					'media_info': {
-						'taken_date_time': datetime_to_epoch(media_info_metadata.time_taken)
-					}
-				})
+				rawInfo.update({'media_info': {'taken_date_time': datetime_to_epoch(media_info_metadata.time_taken)}})
 			if media_info_metadata.location is not None:
-				rawInfo.update({
-					'media_info': {
-						'location_latitude': media_info_metadata.location.latitude,
-						'location_longitude': media_info_metadata.location.longitude
-					}
-				})
+				rawInfo.update({'media_info': {'location_latitude': media_info_metadata.location.latitude, 'location_longitude': media_info_metadata.location.longitude}})
 			# Dropbox doesn't parse some jpgs properly
 			if media_info_metadata.dimensions is not None:
-				rawInfo.update({
-					'media_info': {
-						'dimensions_height': media_info_metadata.dimensions.height,
-						'dimensions_width': media_info_metadata.dimensions.width
-					}
-				})
+				rawInfo.update({'media_info': {'dimensions_height': media_info_metadata.dimensions.height, 'dimensions_width': media_info_metadata.dimensions.width}})
 	elif isinstance(metadata, FolderMetadata):
-		rawInfo.update({
-		'details': {
-			'accessed': None, # not supported by Dropbox API
-			'created': None, # not supported by Dropbox API,
-			'metadata_changed': None, # not supported by Dropbox
-			'modified': None, # not supported for folders
-			'size': None, # not supported for folders
-			'type': ResourceType.directory
-			}})
+		rawInfo.update(
+			{
+				'details': {
+					'accessed': None,  # not supported by Dropbox API
+					'created': None,  # not supported by Dropbox API,
+					'metadata_changed': None,  # not supported by Dropbox
+					'modified': None,  # not supported for folders
+					'size': None,  # not supported for folders
+					'type': ResourceType.directory,
+				}
+			}
+		)
 	else:
 		assert False, f'{metadata.name}, {metadata}, {type(metadata)}'
 	return Info(rawInfo)
+
 
 class _DropboxFile(BytesIO):
 	def __init__(self, dropbox, path, mode):
@@ -104,9 +97,9 @@ class _DropboxFile(BytesIO):
 		# BytesIO.truncate works as needed except if truncating to longer than the existing size
 		originalSize = len(self.getvalue())
 		super().truncate(size)
-		if size is None: # Bytes.truncate works fine for this case
+		if size is None:  # Bytes.truncate works fine for this case
 			return len(self.getvalue())
-		if size <= originalSize: # BytesIO.truncate works fine for this case
+		if size <= originalSize:  # BytesIO.truncate works fine for this case
 			return len(self.getvalue())
 		# this is the behavior of native files and is specified by pyfilesystem2
 		self.write(b'\0' * (size - originalSize))
@@ -143,7 +136,7 @@ class _DropboxFile(BytesIO):
 			return
 		writeMode = WriteMode('add') if self.rev is None else WriteMode('update', self.rev)
 		try:
-			metadata = self.dropbox.files_upload(self.getvalue(), self.path, mode=writeMode, autorename=False, client_modified=datetime.now(timezone.utc).replace(tzinfo=None), mute=False) # noqa: F841
+			metadata = self.dropbox.files_upload(self.getvalue(), self.path, mode=writeMode, autorename=False, client_modified=datetime.now(timezone.utc).replace(tzinfo=None), mute=False)  # noqa: F841
 		except ApiError as e:
 			raise OperationFailed(self.path) from e
 		# Make sure that we can't call this again
@@ -151,6 +144,7 @@ class _DropboxFile(BytesIO):
 		self._mode = None
 		self.dropbox = None
 		self._closed = True
+
 
 class DropboxFS(FS):
 	def __init__(self, access_token=None, refresh_token=None, app_key=None, app_secret=None):
@@ -161,14 +155,14 @@ class DropboxFS(FS):
 		super().__init__()
 		self.dropbox = Dropbox(oauth2_access_token=access_token, oauth2_refresh_token=refresh_token, app_key=app_key, app_secret=app_secret)
 		_meta = self._meta = {
-			'case_insensitive': True, # I think?
-			'invalid_path_chars': ':\0\\', # not sure what else
-			'max_path_length': None, # don't know what the limit is
-			'max_sys_path_length': None, # there's no syspath
+			'case_insensitive': True,  # I think?
+			'invalid_path_chars': ':\0\\',  # not sure what else
+			'max_path_length': None,  # don't know what the limit is
+			'max_sys_path_length': None,  # there's no syspath
 			'network': True,
 			'read_only': False,
-			'supports_rename': False, # since we don't have a syspath...
-			'thread_safe': True
+			'supports_rename': False,  # since we don't have a syspath...
+			'thread_safe': True,
 		}
 
 	def __repr__(self):
@@ -220,7 +214,7 @@ class DropboxFS(FS):
 				raise ResourceNotFound(path=path)
 
 			try:
-				folderMetadata = self.dropbox.files_create_folder_v2(path) # noqa: F841
+				folderMetadata = self.dropbox.files_create_folder_v2(path)  # noqa: F841
 			except ApiError as e:
 				assert isinstance(e.error, CreateFolderError)
 				# TODO - there are other possibilities
@@ -247,7 +241,7 @@ class DropboxFS(FS):
 				raise ResourceNotFound(path)
 			if isDir:
 				raise FileExpected(path)
-			if mode.writing: # make sure that the parent directory exists
+			if mode.writing:  # make sure that the parent directory exists
 				parentDir = dirname(path)
 				# throws ResourceNotFound if the parent dir doesn't exist
 				_ = self.getinfo(parentDir)
@@ -318,7 +312,7 @@ class DropboxFS(FS):
 				assert isinstance(e.error, ListFolderContinueError)
 				raise FSError from e
 			if page is not None:
-				allEntries = allEntries[page[0]: page[1]]
+				allEntries = allEntries[page[0] : page[1]]
 			# Dropbox doesn't return media_info items during list since Dec 2, 2019
 			if namespaces is not None and 'media_info' in namespaces:
 				return (self.getinfo(join(path, x['name'])) for x in allEntries)

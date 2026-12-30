@@ -11,6 +11,7 @@ from fs.test import FSTestCases
 
 from fs.dropboxfs import DropboxFS, DropboxOpener
 
+
 def LoadCredentials():
 	if 'DROPBOX_CREDENTIALS_FOR_CI' in environ:
 		return loads(environ['DROPBOX_CREDENTIALS_FOR_CI'])
@@ -18,22 +19,26 @@ def LoadCredentials():
 	with open(environ['DROPBOX_CREDENTIALS_PATH'], encoding='utf-8') as f:
 		return load(f)
 
+
 def FullFS():
 	credentials = LoadCredentials()
 	return DropboxFS(refresh_token=credentials.get('refresh_token'), app_key=credentials.get('app_key'), app_secret=credentials.get('app_secret'))
+
 
 def test_list_root():
 	fs = FullFS()
 	assert fs.listdir('/') == fs.listdir('')
 
+
 class PyFsCompatLayer:
-    """PyFilesystem2 Python 3.12 compatibility layer.
+	"""PyFilesystem2 Python 3.12 compatibility layer.
 
-    Adds a workaround for PyFilesystem2#568:
-    https://github.com/PyFilesystem/pyfilesystem2/issues/568
-    """
+	Adds a workaround for PyFilesystem2#568:
+	https://github.com/PyFilesystem/pyfilesystem2/issues/568
+	"""
 
-    assertRaisesRegexp = TestCase.assertRaisesRegex
+	assertRaisesRegexp = TestCase.assertRaisesRegex
+
 
 class TestDropboxFS(FSTestCases, TestCase, PyFsCompatLayer):
 	def make_fs(self):
@@ -54,7 +59,7 @@ class TestDropboxFS(FSTestCases, TestCase, PyFsCompatLayer):
 		info(f'Time for makedir/openbin {perf_counter() - startTime}')
 
 		startTime = perf_counter()
-		for path, info_ in self.fs.walk.info(namespaces=['basic', 'details']): # noqa: B007
+		for path, info_ in self.fs.walk.info(namespaces=['basic', 'details']):  # noqa: B007
 			pass
 		info(f'Time for walk {perf_counter() - startTime}')
 
@@ -66,7 +71,7 @@ class TestDropboxFS(FSTestCases, TestCase, PyFsCompatLayer):
 
 		credentials = LoadCredentials()
 
-		fs = open_fs(f"dropbox://{self.testSubdir}?refresh_token={credentials['refresh_token']}&app_key={credentials['app_key']}&app_secret={credentials['app_secret']}")
+		fs = open_fs(f'dropbox://{self.testSubdir}?refresh_token={credentials["refresh_token"]}&app_key={credentials["app_key"]}&app_secret={credentials["app_secret"]}')
 
 		# we're just testing that we can open a filesystem with a url
 		assert isinstance(fs, SubFS), str(fs)
